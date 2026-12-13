@@ -25,6 +25,6 @@ On a phone, use "Add to Home Screen" for an app-like icon.
 
 - Weather and geocoding data: [Open-Meteo.com](https://open-meteo.com/), CC BY 4.0.
 - Place name for your coordinates: BigDataCloud free client-side reverse geocoding.
-- All weather effects are drawn live on canvas, no external media.
+- Photos from Pexels (free licence), colour-graded: frost ferns by Jessica Lewis, snow-covered car by Alexey Demidov, alpine starry night by eberhard grossgasteiger. Falling snow and frost growth are animated on canvas.
 
 MIT licence.

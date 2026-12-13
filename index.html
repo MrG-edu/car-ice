@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Car ice tonight</title>
-<meta name="claude:search" content="A night-time forecast page that tells you whether your car windows will be frozen or whether it will snow by morning. It is set to Immenstadt im Allgäu, can switch to your location or a searched city, estimates how cold the glass gets from temperature, dew point, cloud cover and wind, and shows one clear answer over an animated scene of falling snow, growing frost crystals or a starry sky. Also known as a frost alert, windshield ice forecast or scraper forecast.">
+<meta name="claude:search" content="A night-time forecast page that tells you whether your car windows will be frozen or whether it will snow by morning. It is set to Immenstadt im Allgäu, can switch to your location or a searched city, estimates how cold the glass gets from temperature, dew point, cloud cover and wind, and shows one clear answer over a full-screen photo of frost ferns, a snowed-in car or an alpine starry night, with animated falling snow and frost crystals. Also known as a frost alert, windshield ice forecast or scraper forecast.">
 <meta name="theme-color" content="#06111f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,6 +23,14 @@ a{color:var(--ice)}
 
 #scene{position:fixed;inset:0;z-index:0;overflow:hidden}
 #scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#photos img{position:absolute;inset:-4%;width:108%;height:108%;object-fit:cover;opacity:0;transition:opacity 1.6s ease;will-change:transform,opacity;animation:drift 38s ease-in-out infinite alternate}
+#photos img.on{opacity:1}
+#photos img[data-k=snow]{object-position:62% 50%}
+#photos img[data-k=clear]{object-position:30% 60%}
+@keyframes drift{from{transform:scale(1.02) translate3d(0,0,0)}to{transform:scale(1.14) translate3d(-2.5%,-1.5%,0)}}
+#shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,12,24,.62) 0,rgba(4,12,24,.12) 26%,rgba(4,12,24,.18) 50%,rgba(4,12,24,.82) 100%),linear-gradient(90deg,rgba(4,12,24,.55),rgba(4,12,24,0) 70%);transition:opacity 1.2s}
+#shade.deep{background:linear-gradient(180deg,rgba(4,12,24,.7),rgba(4,12,24,.45) 40%,rgba(4,12,24,.88)),linear-gradient(90deg,rgba(4,12,24,.6),rgba(4,12,24,0) 70%)}
+@media (prefers-reduced-motion:reduce){#photos img{animation:none;transition:none}}
 #frost{pointer-events:none}
 
 main{position:relative;z-index:1}
@@ -104,13 +112,14 @@ dialog::backdrop{background:rgba(3,9,18,.66)}
 
 .loading .verdict h1,.loading .verdict p{opacity:.55}
 .fade{animation:fade .9s cubic-bezier(.2,.8,.2,1) both}
+#sub.fade{animation-delay:.12s}
 @keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.fade{animation:none}.meter .bar i{transition:none}}
 @media (max-width:520px){.place span{display:none}.hr{grid-template-columns:3em minmax(0,1fr) 4.2em 3.6em;gap:8px}.axis{grid-template-columns:3em minmax(0,1fr) 4.2em 3.6em;gap:8px}}
 </style>
 </head>
 <body>
-<div id="scene" aria-hidden="true"><canvas id="bg"></canvas><canvas id="fx"></canvas><canvas id="frost"></canvas></div>
+<div id="scene" aria-hidden="true"><canvas id="bg"></canvas><div id="photos"><img data-k="frost" alt="" src="img/frost.webp" decoding="async"><img data-k="snow" alt="" src="img/snow.webp" decoding="async"><img data-k="clear" alt="" src="img/clear.webp" decoding="async"></div><div id="shade"></div><canvas id="fx"></canvas><canvas id="frost"></canvas></div>
 
 <main id="app" class="loading">
   <section class="hero">
@@ -174,7 +183,8 @@ dialog::backdrop{background:rgba(3,9,18,.66)}
 
   <footer>
     <p>Weather and city search: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0). Place names for your location: BigDataCloud free reverse geocoding.</p>
-    <p>Snow, frost crystals and the night sky are drawn live in the browser, so the page stays smooth on phones and works offline once loaded. The glass estimate is a rule of thumb, not a guarantee.</p>
+    <p>Photos from Pexels (free to use): <a href="https://www.pexels.com/photo/close-up-view-of-black-and-gray-abstract-illustration-225011/" target="_blank" rel="noopener">frost ferns</a> by Jessica Lewis, <a href="https://www.pexels.com/photo/a-snow-covered-car-9507063/" target="_blank" rel="noopener">snow-covered car</a> by Alexey Demidov, <a href="https://www.pexels.com/photo/barn-in-the-middle-of-snow-covered-land-1417651/" target="_blank" rel="noopener">alpine starry night</a> by eberhard grossgasteiger. Colour-graded for this page.</p>
+    <p>Falling snow and the frost growing in from the edges are animated live in the browser. The glass estimate is a rule of thumb, not a guarantee.</p>
   </footer>
 </main>
 
@@ -200,7 +210,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* ---------- scene ---------- */
-const S = {snow: 0, frost: 0, stars: 1, cloud: 0, kind: 'clear', ground: 0};
+const S = {snow: 0, frost: 0, stars: 1, cloud: 0, kind: 'clear', ground: 0, photo: 'clear', deep: false};
 const bg = $('bg'), fx = $('fx'), fr = $('frost');
 const bx = bg.getContext('2d'), fxx = fx.getContext('2d'), frx = fr.getContext('2d');
 let W = 0, H = 0, DPR = 1, stars = [], flakes = [], segs = [], segDrawn = 0, frostStart = 0;
@@ -226,7 +236,15 @@ function newFlake(any) {
   return {x: Math.random() * W, y: any ? Math.random() * H : -10, z, r: .7 + z * z * 3.4, vy: 18 + z * 60, ph: Math.random() * 6.28, sw: 8 + z * 22};
 }
 
+const photoOk = {};
+for (const im of document.querySelectorAll('#photos img')) {
+  const k = im.dataset.k;
+  const ok = () => { photoOk[k] = true; if (S.photo === k) drawBg(); };
+  if (im.complete && im.naturalWidth) photoOk[k] = true; else { im.addEventListener('load', ok); im.addEventListener('error', () => { photoOk[k] = false; drawBg(); }); }
+}
+function usePhoto() { return photoOk[S.photo] !== false; }
 function drawBg() {
+  if (usePhoto()) { bx.clearRect(0, 0, W, H); return; }
   const g = bx.createLinearGradient(0, 0, 0, H);
   const c = S.cloud;
   g.addColorStop(0, mix('#030a16', '#141c27', c));
@@ -406,7 +424,7 @@ function tick(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   fxx.clearRect(0, 0, W, H);
   // stars
-  const sv = S.stars;
+  const sv = usePhoto() ? (S.photo === 'clear' ? S.stars * .35 : 0) : S.stars;
   if (sv > .03) {
     fxx.fillStyle = '#fff';
     for (const s of stars) {
@@ -447,6 +465,8 @@ function staticFrame() {
 }
 function setScene(o) {
   Object.assign(S, o);
+  for (const im of document.querySelectorAll('#photos img')) im.classList.toggle('on', im.dataset.k === S.photo);
+  $('shade').classList.toggle('deep', !!S.deep);
   makeFlakes(); drawBg(); buildFrost();
   if (reduce) staticFrame();
 }
@@ -519,7 +539,7 @@ function render(a, placeName, demo) {
   $('kicker').textContent = a.night;
   const [t, s] = words(a);
   $('title').textContent = t; $('sub').textContent = s;
-  for (const id of ['title', 'sub']) { const el = $(id); el.classList.remove('fade'); void el.offsetWidth; el.classList.add('fade'); }
+  for (const id of ['kicker', 'title', 'sub']) { const el = $(id); el.classList.remove('fade'); void el.offsetWidth; el.classList.add('fade'); }
   $('meterBar').style.width = a.risk + '%'; $('meterVal').textContent = a.risk + ' %';
   if (placeName) $('place').textContent = placeName;
   $('when').textContent = demo ? 'Sample night' : 'Updated ' + new Date().toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'});
@@ -539,10 +559,10 @@ function render(a, placeName, demo) {
     return `<div class="hr"><time>${esc(r.t)}</time><div class="track">${bar}</div><span class="t">${fmt(r.glass)}°</span>${flag}</div>`;
   }).join('');
   const sceneOf = {
-    snow: {snow: clamp(.35 + a.snowSum / 6, .35, 1), frost: a.iceRows.length ? .45 : .2, stars: .05, cloud: .9, ground: 1},
-    frost: {snow: 0, frost: 1, stars: 1 - a.avgCc * .8, cloud: a.avgCc * .6, ground: .25},
-    maybe: {snow: 0, frost: .45, stars: 1 - a.avgCc * .8, cloud: a.avgCc * .7, ground: .1},
-    clear: {snow: a.snowSum > 0 ? .12 : 0, frost: 0, stars: 1 - a.avgCc * .9, cloud: a.avgCc, ground: 0},
+    snow: {photo: 'snow', deep: false, snow: clamp(.4 + a.snowSum / 6, .4, 1), frost: a.iceRows.length ? .35 : 0, stars: .05, cloud: .9, ground: 1},
+    frost: {photo: 'frost', deep: false, snow: 0, frost: .6, stars: 1 - a.avgCc * .8, cloud: a.avgCc * .6, ground: .25},
+    maybe: {photo: 'frost', deep: true, snow: 0, frost: .4, stars: 1 - a.avgCc * .8, cloud: a.avgCc * .7, ground: .1},
+    clear: {photo: 'clear', deep: a.avgCc > .6, snow: a.snowSum > 0 ? .12 : 0, frost: 0, stars: 1 - a.avgCc * .9, cloud: a.avgCc, ground: 0},
   };
   setScene({...sceneOf[a.kind], kind: a.kind});
 }
