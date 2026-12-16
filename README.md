@@ -6,11 +6,11 @@ Will my car windows be frozen tomorrow morning, or will it snow overnight? This 
 
 - **Location:** browser geolocation on phone or computer. If access is declined, search for a city (Open-Meteo geocoding). The last place is remembered on the device.
 - **Weather:** [Open-Meteo](https://open-meteo.com/) hourly forecast, keyless: temperature, dew point, humidity, cloud cover, wind, precipitation and snowfall. Metric units, local time zone.
-- **Window:** tonight 18:00 to 09:00 tomorrow (or now until 09:00 if it is already past midnight).
+- **Departure time:** 07:20 by default, changeable on the page and remembered on the device. The answer is about the windshield at that moment.
 - **Glass temperature:** on clear, calm nights a windshield radiates heat to the sky and gets colder than the air. The app estimates
   `glass = air − 3.5 °C × (1 − 0.85 × cloud) × windFactor`, where `windFactor` falls from 1 at calm to 0.15 at about 25 km/h.
-- **Frost** for an hour when the glass is at or below 0 °C and at or below the dew point (+1 °C margin) or humidity is 88 % or more. Glass that drops below 0 °C after rain counts as glaze.
-- **Verdict:** snow night if forecast snowfall is 0.5 cm or more; frozen windows if two or more frost hours (or one with glass ≤ −1 °C); possible light frost if one frost hour or glass ≤ 1 °C; otherwise clear.
+- **Overnight simulation:** from 18:00 the evening before until the departure hour, hour by hour. Frost builds up when the glass is at or below 0 °C and at or below the dew point (+1 °C margin, or humidity ≥ 88 %); rain followed by freezing glass adds glaze. Ice only thaws once the glass warms above about +0.5 °C, and snow on the car melts once the air is above +1 °C.
+- **Verdict at departure:** snow if 0.5 cm or more is still on the car; frozen windows if a solid layer of ice remains; light frost if a thin film remains; otherwise clear (with a note if frost formed overnight but thawed in time).
 
 ## Run it
 
