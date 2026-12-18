@@ -30,7 +30,8 @@ async function main() {
   if (a.kind === 'clear' && !cfg.always && !test) { console.log('Clear windows expected and alerts are set to scraping nights only. No push.'); return; }
   webpush.setVapidDetails('https://mrg-edu.github.io/car-ice/', cfg.vpub, cfg.vpriv);
   try {
-    await webpush.sendNotification(cfg.sub, JSON.stringify({title: (test ? 'Test: ' : '') + title, body, url: './'}), {TTL: 6 * 3600, urgency: 'normal'});
+    const short = {snow: 'It will snow.', frost: 'Windows will freeze.', maybe: 'Windows will freeze.', clear: 'Windows stay clear.'}[a.kind];
+    await webpush.sendNotification(cfg.sub, JSON.stringify({title: (test ? 'Test: ' : '') + short, body: '', url: './'}), {TTL: 6 * 3600, urgency: 'normal'});
     console.log('Push sent.');
   } catch (e) {
     if (e.statusCode === 404 || e.statusCode === 410) throw new Error('The phone no longer accepts this subscription. Switch the alert off and on again in the app.');
