@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Car ice tonight</title>
-<meta name="claude:search" content="A night-time forecast page that tells you whether your car windows will be frozen or covered in snow at the time you leave in the morning, 07:20 by default and adjustable. It is set to Immenstadt im Allgäu, can switch to your location or a searched city, estimates how cold the glass gets from temperature, dew point, cloud cover and wind, and shows one clear answer over a full-screen photo of frost ferns, a snowed-in car or an alpine starry night, with animated falling snow and frost crystals. Also known as a frost alert, windshield ice forecast or scraper forecast.">
+<meta name="claude:search" content="A night-time forecast page that tells you whether your car windows will be frozen or covered in snow at the time you leave in the morning, 07:20 by default and adjustable. It is set to Immenstadt im Allgäu, can switch to your location or a searched city, estimates how cold the glass gets from temperature, dew point, cloud cover and wind, and shows one clear answer over a full-screen photo of frost ferns, a snowed-in car or an alpine starry night, with animated falling snow and frost crystals. An optional evening push alert can be switched on and off. Also known as a frost alert, windshield ice forecast or scraper forecast.">
 <meta name="theme-color" content="#06111f">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
@@ -99,6 +99,28 @@ main{position:relative;z-index:1}
 footer{padding:28px max(5vw,16px) calc(28px + env(safe-area-inset-bottom));color:var(--dim);font-size:13px;background:#06111f;border-top:1px solid rgba(200,230,255,.08)}
 footer p{max-width:1240px;margin:4px auto}
 
+.al{max-width:760px;padding:20px;border-radius:22px;background:var(--glass);border:1px solid var(--line)}
+.al-head{display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
+.al h2{font-size:clamp(22px,3vw,28px);margin-bottom:6px}
+.al-sub{color:var(--dim);margin:0}
+.switch{flex:none;width:64px;height:38px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.12);position:relative;margin-top:4px;transition:background .25s}
+.switch span{position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.switch[aria-checked=true]{background:var(--ice)}
+.switch[aria-checked=true] span{transform:translateX(26px);background:#06111f}
+.switch:disabled{opacity:.45;cursor:default}
+.switch.busy span{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.4}}
+.al-opts{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:16px;align-items:center}
+.al-opts select{min-height:44px;padding:0 10px;margin:0 4px;border-radius:12px;border:1px solid var(--line);background:#081627;font-size:16px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:#8fe6ff}
+.al-status{margin:12px 0 0;color:#d7e8f7;min-height:1.5em}
+.al-status.warn{color:#ffe3c7}
+.al-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.al-setup{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+.al-setup ol{padding-left:1.2em;color:#d7e8f7}
+.al-setup li{margin:4px 0}
+.al-setup input{flex:1;min-height:48px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:#081627;font-size:16px}
 .note{display:none;margin-top:18px;padding:12px 16px;border-radius:14px;background:rgba(255,197,143,.12);border:1px solid rgba(255,197,143,.35);color:#ffe3c7;font-size:15px;max-width:620px}
 .note.on{display:block}
 .demo{display:none;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -172,6 +194,37 @@ dialog::backdrop{background:rgba(3,9,18,.66)}
     </div>
   </section>
 
+  <section class="band alert-band" id="alerts" style="padding-top:8px">
+    <div class="wrap">
+      <div class="al">
+        <div class="al-head">
+          <div>
+            <h2>Evening alert</h2>
+            <p class="al-sub" id="alSub">A notification on your phone in the evening, telling you how the windshield will look when you leave.</p>
+          </div>
+          <button type="button" class="switch" id="alSwitch" role="switch" aria-checked="false" aria-labelledby="alLbl" disabled><span></span></button>
+          <span class="vh" id="alLbl">Evening alert on or off</span>
+        </div>
+        <div class="al-opts">
+          <label>Alert at <select id="alHour"><option>17</option><option>18</option><option selected>19</option><option>20</option><option>21</option><option>22</option></select>:00</label>
+          <label class="chk"><input type="checkbox" id="alAlways"> Every evening, not only when I need to scrape</label>
+        </div>
+        <p class="al-status" id="alStatus" role="status"></p>
+        <div class="al-row"><button type="button" class="btn ghost" id="alTest" hidden>Send a test alert now</button><button type="button" class="btn ghost" id="alSetupBtn" hidden>GitHub connection</button></div>
+        <div class="al-setup" id="alSetup" hidden>
+          <p><b>One-time setup.</b> The alert is sent by a free scheduled job in your GitHub repo. The switch needs a GitHub token that can change that repo's alert setting. It stays on this phone.</p>
+          <ol>
+            <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">new fine-grained token</a> on GitHub.</li>
+            <li>Name it "Car Ice", set Expiration to a year, Repository access to "Only select repositories" and pick <b>car-ice</b>.</li>
+            <li>Under Repository permissions set <b>Secrets</b> and <b>Actions</b> to "Read and write". Generate it and copy it.</li>
+            <li>Paste it here.</li>
+          </ol>
+          <div class="row"><input id="alToken" type="password" placeholder="github_pat_…" autocomplete="off" aria-label="GitHub token"><button class="btn" type="button" id="alSave">Save</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="band" style="padding-top:8px">
     <div class="wrap">
       <h2>Glass temperature, hour by hour</h2>
@@ -209,6 +262,7 @@ dialog::backdrop{background:rgba(3,9,18,.66)}
   </form>
 </dialog>
 
+<script src="forecast.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -493,68 +547,8 @@ document.addEventListener('visibilitychange', () => {
 const DEPKEY = 'carice.dep';
 let DEP = '07:20';
 try { DEP = localStorage.getItem(DEPKEY) || DEP; } catch (e) {}
-const pad = n => String(n).padStart(2, '0');
-const dayStr = dt => `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}-${pad(dt.getUTCDate())}`;
-
-/* Simulates the windshield hour by hour from 18:00 the evening before until the departure hour.
-   Frost and glaze build up while the glass is at or below 0 °C and only thaw once the glass warms
-   above freezing, so ice that formed at 2:00 still counts at 7:20 unless it melted. */
-function analyse(d, nowMs) {
-  const h = d.hourly, off = d.utc_offset_seconds || 0;
-  const loc = new Date((nowMs ?? Date.now()) + off * 1000);
-  const [dh, dm] = DEP.split(':').map(Number);
-  const nowMin = loc.getUTCHours() * 60 + loc.getUTCMinutes();
-  const depDay = nowMin < dh * 60 + dm ? loc : new Date(loc.getTime() + 864e5);
-  const isToday = depDay === loc;
-  const depDate = dayStr(depDay), eve = dayStr(new Date(depDay.getTime() - 864e5));
-  const from = `${eve}T18:00`, to = `${depDate}T${pad(dh)}:00`;
-  const rows = [];
-  let ice = 0, snowCover = 0, wet = false, maxIce = 0, firstIce = null;
-  for (let i = 0; i < h.time.length; i++) {
-    const t = h.time[i];
-    if (t < from || t > to) continue;
-    const T = h.temperature_2m[i], Td = h.dew_point_2m[i], rh = h.relative_humidity_2m[i];
-    const cc = (h.cloud_cover[i] ?? 0) / 100, wind = h.wind_speed_10m[i] ?? 0;
-    const snow = h.snowfall[i] ?? 0, pr = h.precipitation[i] ?? 0;
-    const cool = 3.5 * (1 - .85 * cc) * clamp(1 - (wind - 3) / 22, .15, 1);
-    const glass = T - cool;
-    if (pr - snow * .7 > .1) wet = true;              // rain or drizzle leaves the glass wet
-    const frost = glass <= 0 && (glass <= Td + 1 || rh >= 88);
-    let ev = '';
-    if (frost) { ice += glass <= -1 ? 1 : .6; ev = 'Frost'; }
-    if (wet && glass <= 0) { ice += 1.2; wet = false; ev = 'Glaze'; }
-    if (glass > .5) { ice = Math.max(0, ice - (glass - .3) * .6); if (glass > 2) wet = false; }
-    snowCover += snow;
-    if (T > 1) snowCover = Math.max(0, snowCover - (T - .5) * .25);
-    if (ice > .05 && !firstIce) firstIce = t.slice(11, 16);
-    maxIce = Math.max(maxIce, ice);
-    rows.push({t: t.slice(11, 16), T, Td, rh, cc, wind, snow, glass, ev, ice, snowCover, dep: t === to});
-  }
-  if (!rows.length) return null;
-  const at = rows[rows.length - 1];
-  const minT = Math.min(...rows.map(r => r.T)), minG = Math.min(...rows.map(r => r.glass));
-  const avgCc = rows.reduce((a, r) => a + r.cc, 0) / rows.length;
-  const avgW = rows.reduce((a, r) => a + r.wind, 0) / rows.length;
-  const snowSum = rows.reduce((a, r) => a + r.snow, 0);
-  let kind, risk;
-  if (at.snowCover >= .5) { kind = 'snow'; risk = clamp(Math.round(88 + at.snowCover), 88, 99); }
-  else if (at.ice >= 1.5) { kind = 'frost'; risk = clamp(Math.round(60 + at.ice * 8), 60, 98); }
-  else if (at.ice >= .4 || (at.glass <= 0 && at.glass <= at.Td + 1.5)) { kind = 'maybe'; risk = clamp(Math.round(30 + at.ice * 20), 30, 59); }
-  else { kind = 'clear'; risk = clamp(Math.round((2 - at.glass) * 7), 0, 25); }
-  return {rows, at, kind, risk, minT, minG, avgCc, avgW, snowSum, maxIce, firstIce, isToday,
-    night: `Your windshield at ${DEP} ${isToday ? 'this morning' : 'tomorrow'}`};
-}
-
-function words(a) {
-  const at = a.at, dep = DEP, sky = a.avgCc < .3 ? 'a clear sky' : a.avgCc < .7 ? 'patchy cloud' : 'thick cloud';
-  const cm = v => v < 1 ? v.toFixed(1) : Math.round(v);
-  const since = a.firstIce ? ` It starts forming around ${a.firstIce}.` : '';
-  if (a.kind === 'snow') return [`Snow on your car at ${dep}`, `About ${cm(at.snowCover)} cm of snow on the car when you leave${at.ice >= .4 ? ', with ice underneath on the glass' : ''}. Plan 10 to 15 minutes to brush off and scrape.`];
-  if (a.kind === 'frost') return [`Frozen windows at ${dep}`, `The glass is about ${fmt(at.glass)} °C when you leave, and the frost from the night has not thawed.${since} Plan 5 to 10 minutes to scrape.`];
-  if (a.kind === 'maybe') return [`Light frost at ${dep}`, `Expect a thin film on the glass, which is around ${fmt(at.glass)} °C when you leave.${since} A quick scrape should do.`];
-  if (a.maxIce >= .4) return [`Clear windows at ${dep}`, `Some frost forms during the night, but it should be gone by ${dep} with the glass at about ${fmt(at.glass)} °C. No scraping needed.`];
-  return [`Clear windows at ${dep}`, `The glass stays above freezing, about ${fmt(at.glass)} °C when you leave, with ${sky}. ${at.glass < 4 && at.Td >= at.glass - 1 ? 'You may see some fog on the glass, but no ice.' : 'No scraping needed.'}`];
-}
+const {analyse: coreAnalyse, words, pad, dayStr} = CarIce;
+const analyse = (d, nowMs) => coreAnalyse(d, {dep: DEP, nowMs});
 
 let lastData = null, lastName = '', lastDemo = false;
 function render(a, placeName, demo) {
@@ -625,6 +619,9 @@ async function load(lat, lon, name) {
     $('note').classList.remove('on'); $('demo').classList.remove('on');
     if (!show(d, name, false)) throw new Error('No hours');
     try { localStorage.setItem(LS, JSON.stringify({lat, lon, name})); } catch (e) {}
+    const moved = place && (place.lat !== lat || place.lon !== lon);
+    place = {lat, lon, name};
+    if (moved) resyncAlert();
   } catch (e) {
     blocked();
   }
@@ -712,11 +709,145 @@ function blocked() {
 }
 $('demo').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) showSample(b.dataset.s); });
 
+/* ---------- evening alert ---------- */
+const GH = {owner: 'MrG-edu', repo: 'car-ice', secret: 'ALERT_CODE', workflow: 'evening-alert.yml'};
+const AK = {token: 'carice.ghtoken', vapid: 'carice.vapid', on: 'carice.alert', hour: 'carice.alerthour', always: 'carice.alertalways'};
+const ls = {get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }};
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64 = bytes => { let s = ''; for (const b of bytes) s += String.fromCharCode(b); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const pushOK = !inFrame && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext;
+let swReg = null, place = null;
+
+function alStatus(t, warn) { const el = $('alStatus'); el.textContent = t; el.classList.toggle('warn', !!warn); }
+function setSwitch(on) { $('alSwitch').setAttribute('aria-checked', on ? 'true' : 'false'); }
+async function gh(method, path, body) {
+  const r = await fetch(`https://api.github.com/repos/${GH.owner}/${GH.repo}${path}`, {
+    method, headers: {Authorization: 'Bearer ' + ls.get(AK.token), Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(body ? {'Content-Type': 'application/json'} : {})},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (r.status === 401 || r.status === 403) throw Object.assign(new Error('GitHub refused the token. Check that it has Secrets and Actions set to read and write for car-ice.'), {auth: true});
+  return r;
+}
+let naclReady;
+function loadNacl() {
+  naclReady ??= (['vendor/nacl-fast.min.js', 'vendor/sealedbox.web.js'].reduce((p, src) => p.then(() => new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); })), Promise.resolve()));
+  return naclReady;
+}
+async function vapidKeys() {
+  const saved = ls.get(AK.vapid);
+  if (saved) return JSON.parse(saved);
+  const kp = await crypto.subtle.generateKey({name: 'ECDSA', namedCurve: 'P-256'}, true, ['sign', 'verify']);
+  const jwk = await crypto.subtle.exportKey('jwk', kp.privateKey);
+  const raw = await crypto.subtle.exportKey('raw', kp.publicKey);
+  const v = {pub: b64u(raw), priv: jwk.d};
+  ls.set(AK.vapid, JSON.stringify(v));
+  return v;
+}
+async function subscription(v) {
+  swReg ??= await navigator.serviceWorker.register('sw.js');
+  await navigator.serviceWorker.ready;
+  const key = Uint8Array.from(atob(v.pub.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  let sub = await swReg.pushManager.getSubscription();
+  if (sub && sub.options && sub.options.applicationServerKey && b64u(sub.options.applicationServerKey) !== v.pub) { await sub.unsubscribe(); sub = null; }
+  return sub || swReg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: key});
+}
+async function writeSecret() {
+  const v = await vapidKeys();
+  const sub = await subscription(v);
+  const p = place || savedPlace() || HOME;
+  const cfg = {sub: sub.toJSON(), vpub: v.pub, vpriv: v.priv, lat: p.lat, lon: p.lon, name: p.name, dep: DEP, hour: +$('alHour').value, always: $('alAlways').checked, tz: 'Europe/Berlin'};
+  const code = btoa(unescape(encodeURIComponent(JSON.stringify(cfg))));
+  await loadNacl();
+  const kr = await gh('GET', '/actions/secrets/public-key');
+  if (!kr.ok) throw new Error('Could not reach the repo (' + kr.status + ').');
+  const {key, key_id} = await kr.json();
+  const sealed = window.sealedBox.seal(new TextEncoder().encode(code), unb64(key));
+  const r = await gh('PUT', '/actions/secrets/' + GH.secret, {encrypted_value: b64(sealed), key_id});
+  if (!r.ok) throw new Error('GitHub did not save the alert (' + r.status + ').');
+}
+function onText() {
+  const always = $('alAlways').checked, h = $('alHour').value;
+  return `On. At ${h}:00 ${always ? 'every evening' : 'on evenings when you will need to scrape'}, for ${(place || savedPlace() || HOME).name} and your ${DEP} departure.`;
+}
+let busy = false;
+async function toggleAlert() {
+  if (busy) return;
+  if (!ls.get(AK.token)) { $('alSetup').hidden = false; $('alToken').focus(); alStatus('Connect GitHub once, then flip the switch again.', true); return; }
+  const turnOn = $('alSwitch').getAttribute('aria-checked') !== 'true';
+  busy = true; $('alSwitch').classList.add('busy');
+  try {
+    if (turnOn) {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') throw new Error('Notifications are blocked. Allow them for Car Ice in your phone settings.');
+      alStatus('Switching on…');
+      await writeSecret();
+      ls.set(AK.on, '1'); setSwitch(true); $('alTest').hidden = false; alStatus(onText());
+    } else {
+      alStatus('Switching off…');
+      const r = await gh('DELETE', '/actions/secrets/' + GH.secret);
+      if (!r.ok && r.status !== 404) throw new Error('GitHub did not switch it off (' + r.status + ').');
+      ls.set(AK.on, null); setSwitch(false); $('alTest').hidden = true; alStatus('Off. No evening alerts.');
+    }
+  } catch (e) {
+    alStatus(e.message || 'Something went wrong. Try again.', true);
+    if (e.auth) $('alSetup').hidden = false;
+  } finally { busy = false; $('alSwitch').classList.remove('busy'); }
+}
+let resync;
+function resyncAlert() {
+  if (ls.get(AK.on) !== '1' || !ls.get(AK.token)) return;
+  clearTimeout(resync);
+  resync = setTimeout(async () => { try { alStatus('Updating the alert…'); await writeSecret(); alStatus(onText()); } catch (e) { alStatus(e.message, true); } }, 600);
+}
+async function initAlerts() {
+  $('alHour').value = ls.get(AK.hour) || '19';
+  $('alAlways').checked = ls.get(AK.always) === '1';
+  if (!pushOK) {
+    if (inFrame) alStatus('Alerts work in the Car Ice app on your home screen, not in this preview.', true);
+    else if (isIOS && !standalone) alStatus('On iPhone, add Car Ice to your Home Screen first (Share, then Add to Home Screen), then open it from there.', true);
+    else alStatus('This browser cannot receive web push alerts.', true);
+    return;
+  }
+  if (isIOS && !standalone) { alStatus('On iPhone, add Car Ice to your Home Screen first (Share, then Add to Home Screen), then open it from there.', true); return; }
+  $('alSwitch').disabled = false;
+  $('alSetupBtn').hidden = !ls.get(AK.token);
+  try { swReg = await navigator.serviceWorker.register('sw.js'); } catch (e) {}
+  if (!ls.get(AK.token)) { alStatus('Off. Flip the switch to set it up.'); return; }
+  try {
+    const r = await gh('GET', '/actions/secrets/' + GH.secret);
+    const on = r.ok && Notification.permission === 'granted';
+    setSwitch(on); ls.set(AK.on, on ? '1' : null); $('alTest').hidden = !on;
+    alStatus(on ? onText() : 'Off. No evening alerts.');
+  } catch (e) { setSwitch(ls.get(AK.on) === '1'); alStatus(e.message, true); }
+}
+$('alSwitch').addEventListener('click', toggleAlert);
+$('alSave').addEventListener('click', () => {
+  const t = $('alToken').value.trim();
+  if (!/^(github_pat_|ghp_)\w{20,}$/.test(t)) { alStatus('That does not look like a GitHub token. It starts with github_pat_.', true); return; }
+  ls.set(AK.token, t); $('alToken').value = ''; $('alSetup').hidden = true; $('alSetupBtn').hidden = false;
+  alStatus('GitHub connected. Flip the switch to turn the alert on.');
+});
+$('alSetupBtn').addEventListener('click', () => { $('alSetup').hidden = !$('alSetup').hidden; });
+$('alHour').addEventListener('change', () => { ls.set(AK.hour, $('alHour').value); resyncAlert(); });
+$('alAlways').addEventListener('change', () => { ls.set(AK.always, $('alAlways').checked ? '1' : null); resyncAlert(); });
+$('dep').addEventListener('change', resyncAlert);
+$('alTest').addEventListener('click', async () => {
+  try {
+    const r = await gh('POST', `/actions/workflows/${GH.workflow}/dispatches`, {ref: 'main', inputs: {test: true}});
+    if (!r.ok) throw new Error('GitHub did not start the test (' + r.status + ').');
+    alStatus('Test started. The notification should arrive within about a minute.');
+  } catch (e) { alStatus(e.message, true); }
+});
+
 /* ---------- start ---------- */
 size();
 if (reduce) staticFrame(); else requestAnimationFrame(t => { last = t; tick(t); });
 const start = savedPlace() || HOME;
 load(start.lat, start.lon, start.name);
+initAlerts();
 }
 </script>
 </body>

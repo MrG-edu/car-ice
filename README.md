@@ -12,6 +12,16 @@ Will my car windows be frozen tomorrow morning, or will it snow overnight? This 
 - **Overnight simulation:** from 18:00 the evening before until the departure hour, hour by hour. Frost builds up when the glass is at or below 0 °C and at or below the dew point (+1 °C margin, or humidity ≥ 88 %); rain followed by freezing glass adds glaze. Ice only thaws once the glass warms above about +0.5 °C, and snow on the car melts once the air is above +1 °C.
 - **Verdict at departure:** snow if 0.5 cm or more is still on the car; frozen windows if a solid layer of ice remains; light frost if a thin film remains; otherwise clear (with a note if frost formed overnight but thawed in time).
 
+## Evening alert (optional)
+
+A push notification in the evening, sent by a free scheduled GitHub Action (`.github/workflows/evening-alert.yml`, runs `alerts/send.js` with the same logic as the page from `forecast.js`).
+
+- Switch it on and off in the app (section "Evening alert"). On iPhone this needs iOS 16.4 or later and Car Ice opened from the Home Screen.
+- One-time setup: a fine-grained GitHub token for this repo only, with **Secrets** and **Actions** set to read and write, pasted into the app. It stays on the phone.
+- Switching on creates the phone's push subscription and a key pair in the browser, encrypts them together with the place, departure time and alert hour, and stores them as the repository secret `ALERT_CODE`. Switching off deletes that secret, and the job then sends nothing.
+- The job runs every evening hour and only sends on the run that matches the chosen hour (17:00 to 22:00, Europe/Berlin). By default it only alerts when you will need to scrape; tick "Every evening" for a daily message. "Send a test alert now" starts the job by hand.
+- GitHub pauses scheduled jobs after 60 days without commits, so the job updates `.github/keepalive` every 45 days.
+
 ## Run it
 
 It is one file, `index.html`, with no build step. Geolocation needs HTTPS or localhost, so either:

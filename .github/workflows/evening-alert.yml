@@ -1,0 +1,54 @@
+name: Evening frost alert
+
+# One run per evening hour (UTC). The script sends only on the run that matches the alert
+# hour chosen in the app (17:00 to 22:00 local time, summer or winter time).
+on:
+  schedule:
+    - cron: '0 15 * * *'
+    - cron: '0 16 * * *'
+    - cron: '0 17 * * *'
+    - cron: '0 18 * * *'
+    - cron: '0 19 * * *'
+    - cron: '0 20 * * *'
+    - cron: '0 21 * * *'
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Send now, whatever the forecast
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency: evening-alert
+
+jobs:
+  alert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save --no-audit --no-fund web-push@3.6.7
+      - name: Check tonight and send the alert
+        run: node alerts/send.js
+        env:
+          ALERT_CODE: ${{ secrets.ALERT_CODE }}
+          SCHEDULE: ${{ github.event.schedule }}
+          TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.test }}
+      # GitHub pauses scheduled workflows after 60 days without a commit. Touch a file every 45 days.
+      - name: Keep the schedule alive
+        if: github.event_name == 'schedule'
+        run: |
+          last=$(git log -1 --format=%ct)
+          if [ $(( $(date +%s) - last )) -gt $((45*86400)) ]; then
+            date -u +%F > .github/keepalive
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .github/keepalive
+            git commit -m "Keep the evening alert schedule active"
+            git push
+          fi
